@@ -531,7 +531,12 @@ def veriyi_topla(dosya):
     ref_kaynak = markalar.get("Servis Konsolide Rapor") or (next(iter(markalar.values())) if markalar else None)
     guncel_ay = None
     if ref_kaynak:
+        _bugun = _dt.date.today()
+        _yil0 = ust.get("kesim_yil", _bugun.year)
         for ay in reversed(AYLAR):
+            # bugünden sonraki aylar (ileri tarihli fatura) güncel ay sayılmaz
+            if _yil0 == _bugun.year and AYLAR.index(ay) + 1 > _bugun.month:
+                continue
             blk = ref_kaynak["veri"]["aylar"].get(ay)
             if blk and blk["toplam"]["adet"]["fiili"] > 0:
                 guncel_ay = ay
@@ -1406,15 +1411,24 @@ def _sayfa_akis(dosya, sayfa_adi, sutunlar=None):
 
 
 def son_fatura_tarihi(dosya):
-    """Fatura Listesi'ndeki en son fatura tarihi (F sütunu, 4. satırdan itibaren). Yoksa None."""
+    """Fatura Listesi'ndeki en son fatura tarihi (F sütunu, 4. satırdan itibaren). Yoksa None.
+    İleri tarihli faturalar (bugünden sonrası) kesim tarihi sayılmaz."""
     en_buyuk = 0
+    bugun_seri = (_dt.date.today() - _dt.date(1899, 12, 30)).days
+    ileri = 0
     for no, r in _sayfa_akis(dosya, "Fatura Listesi", {"F"}):
         if no < 4:
             continue
         try:
-            en_buyuk = max(en_buyuk, float(r.get("F") or 0))
+            v = float(r.get("F") or 0)
         except ValueError:
-            pass
+            continue
+        if v > bugun_seri:
+            ileri += 1
+            continue
+        en_buyuk = max(en_buyuk, v)
+    if ileri:
+        print(f"  ⚠ Fatura Listesi'nde bugünden ileri tarihli {ileri} satır var; kesim tarihinde dikkate alınmadı.")
     if en_buyuk <= 0:
         return None
     return _dt.date(1899, 12, 30) + _dt.timedelta(days=int(en_buyuk))
