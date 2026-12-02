@@ -606,7 +606,7 @@ nav .sec2{padding-top:26px}nav .soonm{display:flex;align-items:center;justify-co
 .krt tr.cur td.kn{font-weight:700;color:var(--navy)}.krt tr.cur td{background:#fbf7ef}.krt tr.plan td{color:#9aa7b7}
 .hmb table{font-size:12px}
 .hay td,.hay th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.box.krt.hay table>thead>tr:first-child>th:nth-child(n){width:auto}.hay table{font-size:10.5px}
-.hgrbar.pkb{margin-top:-2px}@media print{.hgrbar.pkb,.hgrbar.pgb{display:none}}.hgrbar.pgb>span,.hgrbar.pkb>span{min-width:70px}.hgrbar{display:flex;align-items:center;gap:10px;margin:18px 0 10px}.hgrbar>span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.hgrbar small{opacity:.7;font-weight:500;margin-left:4px}
+.hgrbar.ekdon{margin:6px 0 14px}.hgrbar.ekdon .sg{margin-left:0}.hgrbar.ekdon em{font-style:normal;font-size:12px;color:var(--muted)}.hgrbar.pkb{margin-top:-2px}@media print{.hgrbar.pkb,.hgrbar.pgb{display:none}}.hgrbar.pgb>span,.hgrbar.pkb>span{min-width:70px}.hgrbar{display:flex;align-items:center;gap:10px;margin:18px 0 10px}.hgrbar>span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.hgrbar small{opacity:.7;font-weight:500;margin-left:4px}
 @media print{.hgrbar .seg button:not(.on){display:none}}
 .gnt td.gkd span small{display:block;font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:0}.gnt td.kd,.gnt th.kd{width:44px!important}
 .kul{display:flex;align-items:center;gap:8px;margin:0 -2px 12px;padding:9px 10px;border:1px solid #dce5ef;border-radius:10px;background:#fff}
@@ -1933,9 +1933,13 @@ const ecp=()=>st.ek.cp==null?EKX.focus:st.ek.cp;
 const elabel=p=>p==='q'?EK.meta.donem+' Toplam':EKX.M[p].ad;
 const etd=(v,f,c='')=>v==null?'<td class="na '+c+'">—</td>':'<td class="'+c+'" data-v="'+v+'" data-f="'+f+'">'+(f==='p'?eFP(v):eFN(v))+'</td>';
 
-function eCards(){const {T,M,focus}=EKX, tq=eper(T,'q'), tf=eper(T,focus), fm=M[focus], g=fm.durum==='devam';
-  const L=[[EK.meta.donem+' Toplam Plan',eFM(tq.p),'n',M.length+' aylık hedef'],
-    ['Bugüne kadar Fiili',eFM(tq.f),'n',tq.f==null?'Fiili veri girilmedi':'Dönem planının '+eFP(tq.gr)+(tq.gr==null?'':'’'+ekI(eFP(tq.gr)))],
+function eCards(){const {T,M,focus}=EKX, cp=ecp(), sel=cp==='q'?focus:cp, tq=eper(T,'q'), tf=eper(T,sel), fm=M[sel], g=fm.durum==='devam';
+  // seçili ay sonuna kadarki Q4 kümülatifi (Kasım raporunda Ekim + Kasım)
+  const ku=(()=>{let p=0,f=null;for(let i=0;i<=sel;i++){p+=T[i].p;if(T[i].f!=null)f=(f||0)+T[i].f;}return {p,f,gr:(f==null||!p)?null:f/p};})();
+  const ilk=cp!=='q'&&sel<M.length-1;   // kapanmış bir ay seçildi: kümülatif o ayın sonuna kadar
+  const L=[[EK.meta.donem+' Toplam Plan',eFM(tq.p),'n',M.length+' aylık hedef'+(tq.f!=null?' · kalan '+eFM(Math.max(tq.p-(ilk?(ku.f||0):(tq.f||0)),0)):'')],
+    ilk?[EK.meta.donem+' Fiili · '+fm.ad+' sonu',eFM(ku.f),'n',ku.f==null?'Fiili veri girilmedi':M.slice(0,sel+1).map(m=>m.ad).join(' + ')+' planının '+eFP(ku.gr)+(ku.gr==null?'':'’'+ekI(eFP(ku.gr)))]
+      :['Bugüne kadar Fiili',eFM(tq.f),'n',tq.f==null?'Fiili veri girilmedi':'Dönem planının '+eFP(tq.gr)+(tq.gr==null?'':'’'+ekI(eFP(tq.gr)))],
     [fm.ad+' Planı',eFM(tf.p),'n','Fiili: '+eFM(tf.f)],
     [fm.ad+' Gerçekleşme',eFP(tf.gr),ecc(tf.gr),g?'Geçen iş günü '+fm.gecenGun+'/'+fm.toplamGun+' ('+eFP(fm.oran)+')':(fm.durum==='kapandi'?'Ay kapandı':'Henüz başlamadı')]];
   return '<section class="cards">'+L.map(c=>'<div class="card '+c[2]+'"><div class="t">'+c[0]+'</div><div class="v">'+c[1]+'</div><div class="s">'+c[3]+'</div></div>').join('')+'</section>';}
@@ -1955,7 +1959,7 @@ function eTable(rows,head,totLabel,totM){const {M}=EKX;
 const ebox=(title,sub,html,tools='')=>'<section class="box"><div class="boxhead"><h2>'+title+'</h2><span class="s">'+sub+'</span>'+tools+'</div>'+html+'</section>';
 
 function eDetay(bi){const {B,T,K,focus,PSA}=EKX;if(bi===-2&&!PSA)bi=-1;const all=bi===-1, psa=bi===-2, b=all?{ad:'Tüm Markalar Toplam',m:T,items:K.map(k=>({k:k.k,m:k.m,ext:k.ext}))}:psa?{ad:'PSA · '+PSA.alt,m:PSA.m,items:PSA.items}:B[bi];
-  const chip=(i,ad,m)=>{const v=eper(m,focus);return '<button class="bchip '+(i===bi?'on':'')+'" data-eb="'+i+'">'+esc(ad)+'<small>'+(v.gr==null?'fiili yok':eFP(v.gr))+'</small></button>';};
+  const chip=(i,ad,m)=>{const v=eper(m,ecp());return '<button class="bchip '+(i===bi?'on':'')+'" data-eb="'+i+'">'+esc(ad)+'<small>'+(v.gr==null?'fiili yok':eFP(v.gr))+'</small></button>';};
   const chips='<div class="bchips">'+chip(-1,'Tüm Markalar Toplam',T)+(PSA?chip(-2,'PSA',PSA.m).replace('class="bchip','title="'+esc(PSA.alt)+' toplamı" class="bchip psa'):'')+B.map((x,i)=>chip(i,x.ad,x.m)).join('')+'</div>';
   return chips+ebox(esc(b.ad)+' · kalem kırılımı',psa?'Peugeot, Citroën ve Opel kalem kalem toplanır · üç aylık plan, fiili ve gerçekleşme':'Üç aylık plan, fiili ve gerçekleşme',eTable(b.items.map(i=>({label:i.k,m:i.m,ext:i.ext})),'Kalem',all?'İNCİROĞLU TOPLAM':psa?'PSA TOPLAM':b.ad+' TOPLAM',b.m));}
 const ESORTS=[['gr','Gerçekleşme %'],['f','Fiili'],['p','Plan'],['kalan','Kalan Hedef']];
@@ -1966,33 +1970,34 @@ function eKars(kal,cp,sort,flip){const {B,T,K,M,focus}=EKX, all=kal<0, kn=all?'T
   const ext=!all&&K[kal].ext, noF=rows.every(r=>r.v.f==null), key=ext?'f':noF?'p':sort, val=r=>key==='gr'?r.v.gr:key==='f'?r.v.f:key==='p'?r.v.p:r.v.kalan;
   rows.sort((a,b)=>(val(b)??-1)-(val(a)??-1));
   const tv=eper(totM,cp), tc=ecc(tv.gr);
-  const kchip=(i,ad,m,x)=>{const v=eper(m,focus);return '<button class="bchip '+(i===kal?'on':'')+'" data-ekal="'+i+'">'+esc(ad)+'<small>'+(x?'—':v.gr==null?'fiili yok':eFP(v.gr))+'</small></button>';};
+  const kchip=(i,ad,m,x)=>{const v=eper(m,cp);return '<button class="bchip '+(i===kal?'on':'')+'" data-ekal="'+i+'">'+esc(ad)+'<small>'+(x?'—':v.gr==null?'fiili yok':eFP(v.gr))+'</small></button>';};
   const chips='<div class="bchips">'+kchip(-1,'Tüm Kalemler',T)+K.map((k,i)=>kchip(i,k.k,k.m,k.ext)).join('')+'</div>';
   const list=rows.map((r,i)=>{const v=r.v,c=ecc(v.gr),rk=i+1;
     return '<div class="rkrow '+(flip?'':'in')+' '+(rk===1&&v.gr!=null?'first':'')+'" data-k="'+esc(r.n)+'" style="animation-delay:'+i*60+'ms"><div><span class="rb '+(rk<=3?'r'+rk:'')+'">'+rk+'</span></div><div class="nm">'+esc(r.n)+'</div>'+
       '<div>'+(ext?'—':eFN(v.p))+'</div><div class="'+(v.f==null?'na':'')+'">'+eFN(v.f)+'</div><div>'+(v.gr==null?'<span class="chip n">'+'—'+'</span>':'<span class="chip '+c+'">'+eFP(v.gr)+'</span>')+'</div><div>'+(v.f==null||!v.p?'—':eFN(v.kalan))+'</div></div>';}).join('');
   const sortBtns='<div class="tb"><span>Sıralama ölçütü</span><div class="sg">'+ESORTS.map(x=>'<button class="'+(key===x[0]?'on':'')+'" data-esort="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+(PSA?'<label class="psat"><input type="checkbox" data-epsa'+(birl?' checked':'')+'> PSA tek satır (Peugeot + Citroën + Opel)</label>':'')+(noF?'<span>Bu dönem için fiili veri girilmedi; plana göre sıralanıyor.</span>':'')+'</div>';
   const xo='<table class="xonly"><thead><tr><th>Sıra</th><th>Marka</th><th>Plan</th><th>Fiili</th><th>Gerç. %</th><th>Kalan hedef</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.n)+'</td>'+etd(r.v.p,'tl')+etd(r.v.f,'tl')+etd(r.v.gr,'p')+etd(r.v.f==null?null:r.v.kalan,'tl')+'</tr>').join('')+'<tr><td></td><td>İNCİROĞLU TOPLAM</td>'+etd(tv.p,'tl')+etd(tv.f,'tl')+etd(tv.gr,'p')+etd(tv.f==null?null:tv.kalan,'tl')+'</tr></tbody></table>';
-  return chips+'<section class="box"><div class="boxhead"><h2>Marka karşılaştırma · '+esc(kn)+' · '+elabel(cp)+'</h2><span class="s">Markalar aynı kalemde yan yana, seçilen ölçüte göre sıralı</span>'+eSeg()+'</div>'+xo+sortBtns+
+  return chips+'<section class="box"><div class="boxhead"><h2>Marka karşılaştırma · '+esc(kn)+' · '+elabel(cp)+'</h2><span class="s">Markalar aynı kalemde yan yana, seçilen ölçüte göre sıralı</span></div>'+xo+sortBtns+
     '<div class="scroll"><div class="rkw"><div class="rkrow rkhead"><div>Sıra</div><div>Marka</div><div>Plan</div><div>Fiili</div><div>Gerç. %</div><div>Kalan Hedef</div></div><div class="rklist">'+list+'</div>'+
     '<div class="rkrow tot"><div></div><div class="nm">İNCİROĞLU TOPLAM</div><div>'+(ext?'—':eFN(tv.p))+'</div><div>'+eFN(tv.f)+'</div><div>'+(tv.gr==null?'—':'<span class="chip '+tc+'">'+eFP(tv.gr)+'</span>')+'</div><div>'+(tv.f==null||!tv.p?'—':eFN(tv.kalan))+'</div></div></div></div></section>';}
 
 function pEk(){
   const kick='Servis Performans Yönetimi · Ek Satış';
   if(!EKX)return '<div class="head"><div><div class="kick">'+kick+'</div><h1>Ek Satış Takip Paneli</h1></div></div>'+box('Ek satış verisi yok','','<div class="empty">ek_satis.xlsx klasörde bulunamadı. Dosyayı servis-dashboard klasörüne ekleyip GUNCELLE’yi çalıştırın.</div>');
-  const {M}=EKX, cm=M.find(m=>m.durum==='devam'), [dd,mm,yy]=EK.meta.veriTarihi.split('.').map(Number);
-  const right=cm?hwHtml(cm.ad,cm.gecenGun,cm.toplamGun,EK.meta.donem+' · ek satış verisi',dd,mm,yy):hwHtml('',0,0,'',dd,mm,yy,true);
+  const {M}=EKX, cp0=ecp(), cm=cp0==='q'?M.find(m=>m.durum==='devam'):M[cp0], [dd,mm,yy]=EK.meta.veriTarihi.split('.').map(Number);
+  const right=cm&&cm.durum!=='gelecek'?hwHtml(cm.ad,cm.gecenGun,cm.toplamGun,(cm.durum==='kapandi'?cm.ad+' kapandı · ':'')+EK.meta.donem+' · ek satış verisi',dd,mm,yy):hwHtml('',0,0,'',dd,mm,yy,true);
+  const donBar='<div class="hgrbar pgb ekdon"><span>Rapor dönemi</span>'+eSeg()+'<em>Kartlar, karşılaştırma ve PDF çıktısı seçilen döneme göre hazırlanır</em></div>';
   const hd='<div class="head"><div><div class="kick">'+kick+'</div><h1>Ek Satış Takip Paneli · '+esc(EK.meta.donem)+'</h1><div class="sub">Plan ve gerçekleşme · Tutarlar ₺ (ciro) · Kaynak: ek_satis.xlsx “Konsolide Hedef”</div></div>'+right+
-    '<div class="dline">'+(cm?cm.ad+' iş günü <b>'+cm.gecenGun+'/'+cm.toplamGun+'</b> · ':'')+'Güncellenme <b>'+esc(EK.meta.veriTarihi)+'</b></div></div>';
+    '<div class="dline">'+(cm?cm.ad+' iş günü <b>'+cm.gecenGun+'/'+cm.toplamGun+'</b> · ':'')+'Rapor dönemi <b>'+elabel(cp0)+'</b> · Güncellenme <b>'+esc(EK.meta.veriTarihi)+'</b></div></div>';
   const note='<p class="note">Gerç. % = Fiili ÷ Plan. Renkler: <span class="chip g">%100 ve üzeri</span><span class="chip r">%100 altı</span> · Fiili girilmemiş aylar “—” gösterilir · Hedefi olmayan kalemler (ör. Antifriz; plan “—”) marka toplamına ve gerçekleşmeye dahil edilmez · Kaynak: ek_satis.xlsx “Konsolide Hedef” sayfası · Güncelleme: '+esc(EK.meta.uretim)+'</p>';
   if(EKPRINT){   // PDF: tüm markaların detayı + karşılaştırma, her biri ayrı sayfa
-    const page=(t,body)=>'<div class="pv"><h1 class="ptitle">'+t+'</h1><p class="psub">'+esc(EK.meta.donem)+' Ek Satış Takip · Veri tarihi '+esc(EK.meta.veriTarihi)+'</p>'+eCards()+body+'</div>';
+    const page=(t,body)=>'<div class="pv"><h1 class="ptitle">'+t+'</h1><p class="psub">'+esc(EK.meta.donem)+' Ek Satış Takip · Rapor dönemi: '+elabel(ecp())+' · Veri tarihi '+esc(EK.meta.veriTarihi)+'</p>'+eCards()+body+'</div>';
     let h=page('Marka Detayı · Tüm Markalar Toplam',eDetay(-1))+(EKX.PSA?page('Marka Detayı · PSA (Peugeot · Citroën · Opel)',eDetay(-2)):'');EKX.B.forEach((b,i)=>{h+=page('Marka Detayı · '+esc(b.ad),eDetay(i));});
-    h+=page('Marka Karşılaştırma · Tüm Kalemler',eKars(-1,EKX.focus,'gr',true)+note);
+    h+=page('Marka Karşılaştırma · Tüm Kalemler · '+elabel(ecp()),eKars(-1,ecp(),'gr',true)+note);
     return '<div class="eks">'+hd+h+'</div>';}
   const tabs='<div class="tabs"><button class="tab '+(st.ek.tab==='detay'?'on':'')+'" data-et="detay">Marka Detayı</button><button class="tab '+(st.ek.tab==='kars'?'on':'')+'" data-et="kars">Marka Karşılaştırma</button></div>';
   const view=st.ek.tab==='kars'?eKars(st.ek.kal,ecp(),st.ek.sort,EKFLIP):eDetay(st.ek.brand);
-  return '<div class="eks">'+hd+eCards()+tabs+'<div class="panel on '+(EKFLIP?'noanim':'')+'">'+view+'</div>'+note+'</div>';
+  return '<div class="eks">'+hd+donBar+eCards()+tabs+'<div class="panel on '+(EKFLIP?'noanim':'')+'">'+view+'</div>'+note+'</div>';
 }
 let EKFLIP=false;
 // ek satış etkileşimleri: sekme, dönem, marka, kalem, sıralama (sıralamada satırlar yer değiştirerek kayar)
